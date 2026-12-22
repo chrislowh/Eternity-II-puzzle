@@ -17,3 +17,19 @@
 
 **Housekeeping**
 - Project made its own git repository. Handoffs moved unchanged into `archive/`. Review moved to `reviews/2026-12-23/`.
+
+## 2026-12-23 (later): solvers A and C built in `work/`
+
+**Built** (C++, Rtools g++; see `work/README.md`)
+- A: exact-assignment VLNS from a board file (Hungarian over up to ~96 non-adjacent same-type cells, random tie-breaks, ILS kicks).
+- C: row-major backtracking with a scheduled break budget, from scratch.
+- SA baseline (swaps + turns, from random or from a board), and `run_compare.ps1` for the 4-arm × 5-seed × 300 s protocol with independent re-check of every best board.
+
+**Observed** (smoke runs of ≤10 s only, not the protocol)
+- A from H2-461: stays at 461 in 10 s (~9k steps/s, 80 distinct ≥460 boards). No 462.
+- C from scratch: 453–456 in 10 s across seeds and settings. Row order beat frame-first (435–437). Breaks need to be late: start 200 completes boards, 180 is worse (444), 215 found none.
+- SA from random: 414 in 10 s.
+- All smoke boards pass `independent_check.py` with matching scores.
+
+**Proposed (awaiting owner run)**
+- Run `work/run_compare.ps1` (≈100 CPU-min, ≈13 min wall). C's defaults were tuned on seeds 1–3, so its protocol results on those seeds are not clean holdout.
