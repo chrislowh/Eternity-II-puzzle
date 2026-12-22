@@ -7,6 +7,7 @@
 #   SA461  annealing baseline, from H2-461 (low temperature)
 #   C      backtracking with breaks, from scratch
 #   SA     annealing baseline, from a random board
+#   A459   exact-assignment VLNS, from C's 459 board (C-breaks/boards/C-459-seed22-20261223.json)
 #
 # Default: 4 arms x 5 seeds x 300 s = 100 CPU-minutes, 8 at a time, ~13 minutes wall time.
 # Example (2-second smoke run):  .\run_compare.ps1 -Seconds 2 -Seeds 1
@@ -21,12 +22,14 @@ $work = $PSScriptRoot
 $root = Split-Path $work
 $data = Join-Path $root 'reviews\2026-12-23\data.csv'
 $start461 = Join-Path $root 'reviews\2026-12-23\best-H2-461.json'
+$start459 = Join-Path $work 'C-breaks\boards\C-459-seed22-20261223.json'
 
 $exe = @{
     A     = Join-Path $work 'A-assign\bin\assign.exe'
     C     = Join-Path $work 'C-breaks\bin\breaks.exe'
     SA    = Join-Path $work 'SA-baseline\bin\anneal.exe'
     SA461 = Join-Path $work 'SA-baseline\bin\anneal.exe'
+    A459  = Join-Path $work 'A-assign\bin\assign.exe'
 }
 foreach ($a in $Arms) { if (-not (Test-Path $exe[$a])) { throw "missing $($exe[$a]); run .\build.ps1 first" } }
 
@@ -41,6 +44,7 @@ function Get-ArmArgs([string]$arm, [int]$seed) {
         'A'     { return @('--start', "`"$start461`"") + $common }
         'C'     { return $common }
         'SA'    { return @('--start', 'random') + $common }
+        'A459'  { return @('--start', "`"$start459`"", '--name', 'A459') + $common }
         'SA461' { return @('--start', "`"$start461`"", '--name', 'SA461', '--t0', '0.5') + $common }
     }
 }

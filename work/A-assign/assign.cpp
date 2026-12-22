@@ -13,7 +13,7 @@
 // (iterated local search).
 //
 // Usage: assign --data data.csv --start board.json --time 300 --seed 1 --out DIR
-//        [--kmax 96] [--kmin 8] [--stall 300] [--accept 2] [--kick 6] [--threshold 460]
+//        [--kmax 96] [--kmin 8] [--stall 300] [--accept 2] [--kick 6] [--threshold 460] [--name A]
 #include "../common/e2.h"
 
 using namespace e2;
@@ -178,7 +178,7 @@ int main(int argc, char** argv) {
         if (!err.empty()) { std::fprintf(stderr, "start board illegal: %s\n", err.c_str()); return 2; }
 
         Solver S(P, seed, (int)args.num("kmax", 96), (int)args.num("kmin", 8));
-        Recorder rec(P, "A", args.str("out", "."), seed, (int)args.num("threshold", 460));
+        Recorder rec(P, args.str("name", "A"), args.str("out", "."), seed, (int)args.num("threshold", 460));
         int cur = score(P, b.data()), startScore = cur;
         rec.offer(b.data(), cur);
         std::vector<int> base = b;

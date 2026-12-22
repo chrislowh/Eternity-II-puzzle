@@ -47,3 +47,38 @@
 - Verhaard's 467 solver allows breaks only late (1 by depth 193, rising to 12 by depth 240), never breaks frame–frame edges, and tunes the scan order to the target score. These are concrete next changes for solver C.
 
 Primer for new owners: `reviews/2026-12-23-rules/RULES.md`.
+
+## 2026-12-23 (later): first comparison run (`work/runs/20261223-025126/`)
+
+**Observed** (4 arms × 5 seeds × 300 s; every best board re-checked by `independent_check.py`, all agree)
+- No 462 in any arm.
+- A from H2-461: 461 in every seed. It visited 390–594 distinct boards scoring ≥460 per run (2,316 in total), against 10 for low-temperature SA from the same start. A moves across the 460/461 plateau far more widely, but never climbed above it.
+- C from scratch: 456–458 (median 457, best 458 at 67 s). No run reached 460. Seeds 1–3 were also used for tuning.
+- SA from random: 423–428. Best scores still came late (200–240 s), so this baseline is untuned and probably under-converged.
+
+**Proposed**
+- C: Verhaard-style changes (no frame–frame breaks, finish the last rows column by column, save "good" tiles for late). A: start from C's 457–458 boards, i.e. a different basin, and not only from H2-461.
+
+## 2026-12-23 (later): solver C revision 2
+
+**Built**
+- C now uses Verhaard's scan order, forbids frame–frame breaks, holds back 20 flexible tiles until position 120, and rescales the whole break schedule after each find. These are the new defaults. The old behaviour is still available through options.
+
+**Observed** (30 s runs on dev seeds 11–22 only; protocol seeds 1–5 untouched)
+- Old defaults: 443–447. New defaults: 456–459 on seeds 19–22. 30 s now matches what 300 s gave before (456–458).
+- Rescaling the schedule after each find was the biggest single gain (452–453 → 455–457). Budgets of 20 or below, and Verhaard's 12-break array, found no complete board in 30 s.
+- A **459** from scratch (seed 22, 26 s) passes `independent_check.py`. Saved as `work/C-breaks/boards/C-459-seed22-20261223.json`. It is not a record, but it is a second basin near the record.
+
+**Proposed**
+- Re-run the protocol with the new C. Run A from the 459 board.
+
+## 2026-12-23 (later): protocol run of C rev 2 and A from 459 (`work/runs/20261223-032313/`)
+
+**Observed** (5 seeds × 300 s; every best board passes `independent_check.py` with a matching score)
+- No 462. No run beat 461.
+- C rev 2 from scratch: 459, 458, 459, 459, 457 (median 459), against 456–458 (median 457) for C rev 1 on the same seeds. No run reached 460.
+- A from the C-459 board: 460 almost immediately (t ≈ 0 s), then stuck. All 5 seeds produced the same first 460 board, and each run saw only 7–24 distinct ≥460 boards, against 390–594 per run from H2-461. The new basin is a small plateau at 460.
+- The 460 is saved as `work/A-assign/boards/A-460-from-C459-20261223.json`. It is a second, independent 460 basin, built from scratch, not derived from H2.
+
+**Interpretation (proposed)**
+- C and A combine well. C builds a new basin at 457–459 and A adds one or two points straight away. A pipeline that feeds many C boards into A in a loop may reach 461+ in several independent basins. That is the natural next experiment.
