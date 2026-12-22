@@ -1,0 +1,2 @@
+# Keep every file byte-exact (evidence integrity): no line-ending conversion
+* -text
