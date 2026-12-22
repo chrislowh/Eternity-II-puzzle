@@ -1,0 +1,16 @@
+# Large evidence archives: kept on disk, never in git
+*.rar
+*.7z
+
+# Build outputs and runtime state in new work
+work/**/build/
+work/**/bin/
+work/**/*.exe
+work/**/*.obj
+work/**/*.o
+work/**/*.pdb
+work/**/runs/
+work/**/checkpoints/
+__pycache__/
+*.pyc
+.vscode/
