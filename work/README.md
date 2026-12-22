@@ -7,6 +7,7 @@ from `reviews/2026-12-23/REVIEW.md` §4, plus an annealing baseline for equal-ti
 |---|---|---|
 | `A-assign/` | **A**: exact-assignment VLNS. Lifts out up to ~96 non-adjacent tiles of one type and re-places them optimally (Hungarian algorithm, ties broken at random), with iterated-local-search kicks near mismatches | a board file (default H2-461) |
 | `C-breaks/` | **C**: backtracking in Louis Verhaard's scan order. No mismatches before position 200, then a linearly rising "break" budget that is rescaled after each find. Frame-to-frame contacts never break, and 20 flexible tiles are held back until position 120. Random restarts | scratch |
+| `CA-pipeline/` | **C→A loop** (`pipeline.py`, Python stdlib). Each worker repeats: C for 60 s on a fresh seed, then A for 15 s from C's best. Every cycle is a new, independent basin | scratch |
 | `SA-baseline/` | Simulated annealing (swaps + turns), one geometric cooling run over the time limit | random board or a board file |
 | `common/` | `e2.h` (puzzle, scoring, legality check, board I/O, run recorder), `collect.py` (summary + independent re-check) | |
 
@@ -44,6 +45,32 @@ The second line is a 2-second smoke run. Single solver runs, from `work/`:
 ```
 
 Options are listed in the header comment of each `.cpp`.
+
+C→A loop on its own, for example 8 workers for 10 minutes. That is long compute, so the owner starts it:
+
+```powershell
+py -3.13 CA-pipeline\pipeline.py --time 600 --workers 8 --seed 1 --out runs\ca
+```
+
+It writes every board, a per-cycle log `cycles-CA-s<seed>.jsonl`, and a final JSON line. That line counts
+cycles, basins reaching 460 and 461, and A's gain per cycle. In `run_compare.ps1` it is arm `CA` (one worker,
+so it is equal-time with the other arms):
+
+```powershell
+.\run_compare.ps1 -Arms CA,C
+```
+
+## How runs are logged
+
+| Where | What | In git? | Written by |
+|---|---|---|---|
+| `runs/<stamp>/` | Everything about one run: `manifest.json` (git commit, uncommitted code files, SHA-256 of each binary, exact command line per arm and seed, note), `summary.md` (per-seed table, independent re-check, ≥462 flags), `results.jsonl`, per-run `.log` improvement timelines, every best board, CA `cycles-*.jsonl` | no (kept on disk) | `run_compare.ps1` + `common/collect.py` |
+| [`RUNS.md`](RUNS.md) | Ledger: one row per run (code version, binary hashes, best and median per arm, candidates, checker result, note) | **yes** | `common/collect.py`, automatically |
+| [`../JOURNAL.md`](../JOURNAL.md) | Interpretation: proved / observed / proposed | yes | by hand |
+| git history | Code changes | yes | commits |
+
+Label a run with `-Note "..."`. Use `-NoLedger` for smoke tests. Commit before a real run, so that its
+ledger row shows a clean commit and not `+wip`. To rebuild a row, run `py -3.13 common\collect.py runs\<stamp>`.
 
 ## Smoke-test results, 23 Dec 2026 (seconds-long runs, not the protocol)
 

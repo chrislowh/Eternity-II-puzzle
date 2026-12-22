@@ -82,3 +82,23 @@ Primer for new owners: `reviews/2026-12-23-rules/RULES.md`.
 
 **Interpretation (proposed)**
 - C and A combine well. C builds a new basin at 457–459 and A adds one or two points straight away. A pipeline that feeds many C boards into A in a loop may reach 461+ in several independent basins. That is the natural next experiment.
+
+## 2026-12-23 (later): C→A loop built
+
+**Built**
+- `work/CA-pipeline/pipeline.py`: each worker repeats C (fresh seed, default 60 s), then A (default 15 s) from C's best board. Each cycle is an independent basin. Also available as arm `CA` in `run_compare.ps1` (one worker, equal time with the other arms).
+
+**Observed** (smoke runs only)
+- 28 s, 2 workers, C 10 s / A 3 s: 4 cycles. A added +1, 0, +2 and 0 points to C's boards. Best 459.
+- The CA arm runs end to end through `run_compare.ps1` and its board passes `independent_check.py`.
+- Found `work/runs/20261223-024958/`: a full protocol run not started by this session, overlapping the one that was. Its results match (A 461, C ≤458, SA ≤428, no candidates). Left untouched.
+
+**Proposed (awaiting owner run)**
+- CA against C at equal time (`.\run_compare.ps1 -Arms CA,C`), then a longer multi-worker CA run counting independent 460/461 basins.
+
+## 2026-12-23 (later): run logging
+
+**Built**
+- `run_compare.ps1` now writes `runs/<stamp>/manifest.json`: git commit, uncommitted code files, SHA-256 of each binary used, the exact command line per arm and seed, and an optional `-Note`.
+- `collect.py` adds or replaces one row per run in the git-tracked ledger `work/RUNS.md`. `-NoLedger` skips this for smoke tests.
+- Backfilled the three existing runs with manifests marked `inferred` (`~eb3e116`, `~eb3e116`, `~cbfff69`). Their `summary.md` files were unchanged byte for byte by re-collecting. A 4 s smoke run checked the full path, and was then removed together with its ledger row.
