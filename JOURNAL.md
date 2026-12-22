@@ -33,3 +33,17 @@
 
 **Proposed (awaiting owner run)**
 - Run `work/run_compare.ps1` (≈100 CPU-min, ≈13 min wall). C's defaults were tuned on seeds 1–3, so its protocol results on those seeds are not clean holdout.
+
+## 2026-12-23 (later): starter check closed; rules primer
+
+**Proved / verified**
+- Starter convention settled: rows are lettered A–P from the top and columns numbered 1–16, so I8 = row 9, column 8 = index 135. The official orientation of tile #139 becomes code 552 in our conventions. H2-461 is starter-legal. Evidence: Eternity2Puzzles.jl (commit 951e3b3) matches our `data.csv` tile-for-tile, and Verhaard's coordinate system agrees. Reproduce with `reviews/2026-12-23-rules/starter_check.py`.
+- H2-461 contains none of the four optional clue-puzzle hint tiles (N3, C14, N14, C3). That is allowed by the rules.
+
+**Not done**
+- The archived official booklet was not read: the fetch tool was blocked and the browser action was refused. The conclusion rests on two agreeing secondary sources.
+
+**Observed (literature)**
+- Verhaard's 467 solver allows breaks only late (1 by depth 193, rising to 12 by depth 240), never breaks frame–frame edges, and tunes the scan order to the target score. These are concrete next changes for solver C.
+
+Primer for new owners: `reviews/2026-12-23-rules/RULES.md`.
