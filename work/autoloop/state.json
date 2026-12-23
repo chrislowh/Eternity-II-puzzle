@@ -1,25 +1,25 @@
-﻿{
-    "next_seed":  1011,
-    "next_experiment":  2,
-    "cycles_total":  1,
-    "budget":  [
-                   {
-                       "until":  "2026-12-29T09:00:00",
-                       "weekly_cap_percent":  25
-                   },
-                   {
-                       "until":  "9999-12-31T00:00:00",
-                       "weekly_cap_percent":  5
-                   }
-               ],
-    "cycles_per_night_max":  [
-                                 {
-                                     "until":  "2026-12-29T09:00:00",
-                                     "n":  3
-                                 },
-                                 {
-                                     "until":  "9999-12-31T00:00:00",
-                                     "n":  1
-                                 }
-                             ]
+{
+    "next_seed": 1017,
+    "next_experiment": 3,
+    "cycles_total": 2,
+    "budget": [
+        {
+            "until": "2026-12-29T09:00:00",
+            "weekly_cap_percent": 25
+        },
+        {
+            "until": "9999-12-31T00:00:00",
+            "weekly_cap_percent": 5
+        }
+    ],
+    "cycles_per_night_max": [
+        {
+            "until": "2026-12-29T09:00:00",
+            "n": 3
+        },
+        {
+            "until": "9999-12-31T00:00:00",
+            "n": 1
+        }
+    ]
 }
