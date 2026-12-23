@@ -102,3 +102,17 @@ Primer for new owners: `reviews/2026-12-23-rules/RULES.md`.
 - `run_compare.ps1` now writes `runs/<stamp>/manifest.json`: git commit, uncommitted code files, SHA-256 of each binary used, the exact command line per arm and seed, and an optional `-Note`.
 - `collect.py` adds or replaces one row per run in the git-tracked ledger `work/RUNS.md`. `-NoLedger` skips this for smoke tests.
 - Backfilled the three existing runs with manifests marked `inferred` (`~eb3e116`, `~eb3e116`, `~cbfff69`). Their `summary.md` files were unchanged byte for byte by re-collecting. A 4 s smoke run checked the full path, and was then removed together with its ledger row.
+
+## 2026-12-23 (later): **462**, new project record
+
+**Proved / verified**
+- `reviews/2026-12-23-record-462/CA-462-20261223.json` scores **462** (235 H + 227 V, 18 mismatches) and is legal with the official starter. Three independent checkers agree: C++ `e2::check`, `independent_check.py`, and the original handoff `verify.py` (`[462]`). Details and hashes are in `VERIFY.md`.
+- It is a separate basin from H2-461: 253 of 256 cells differ. It was built from scratch.
+
+**Observed** (run `20261223-034018`, commit `6f7660a`, CA against C at 5 × 300 s)
+- CA: 462, 459, 461, 458, 459 (median 459). Two of five seeds reached 460+, and one of them reached 461 in its own basin. C alone: 459, 458, 459, 459, 457, with none reaching 460.
+- A's gain per C board ranged from 0 to +4 (mean about +1.6 over 14 cycles). The 462 came from A turning a 458 into a 462 by changing 24 cells. That is far outside the ≤3-tile moves of the earlier floor-457 certificate.
+- One 300 s worker produced 4 independent basins. More workers or more time means more chances.
+
+**Interpretation**
+- The bottleneck was search geometry, not scarcity, as the review predicted. Building fresh basins and polishing each one exactly beat deep searches around a single board.
