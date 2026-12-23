@@ -1,12 +1,12 @@
 {
-  "label": "CA pipeline, C rev 2 60 s + A 15 s",
+  "label": "CA pipeline, C rev 2 60 s + A 30 s",
   "commit": "6f7660a",
-  "experiment": "000-ca-pipeline",
+  "experiment": "004-a30",
   "breaks": "autoloop/champion/bin/breaks.exe",
   "assign": "autoloop/champion/bin/assign.exe",
   "pipeline": "CA-pipeline/pipeline.py",
   "c_time": 60,
-  "a_time": 15,
+  "a_time": 30,
   "c_args": "",
   "a_args": ""
 }

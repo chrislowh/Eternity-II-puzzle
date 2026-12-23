@@ -6,10 +6,10 @@
 
 | | |
 |---|---|
-| Method | C→A pipeline (`CA-pipeline/pipeline.py`): C rev 2 for 60 s from scratch, then A for 15 s from C's best board, repeated |
+| Method | C→A pipeline (`CA-pipeline/pipeline.py`): C rev 2 for 60 s from scratch, then A for **30 s** from C's best board, repeated |
 | Config | `autoloop/champion/champion.json` (frozen binaries in `autoloop/champion/bin/`, rebuilt from the commit below if missing) |
 | Code | commit `6f7660a` |
-| Since | 2026-12-23, experiment `000-ca-pipeline` |
+| Since | 2026-12-24, experiment `004-a30` (A stage 15 s → 30 s; binaries unchanged) |
 
 ## Records
 
@@ -23,3 +23,4 @@
 | Date | Experiment | Change | Effect (race) |
 |---|---|---|---|
 | 2026-12-23 | 000 | C→A pipeline replaces C alone | best 462 vs 459; 2/5 seeds reached 460+ vs 0/5 |
+| 2026-12-24 | [004](experiments/004-a30.md) | A stage 15 s → 30 s (`a_time 30`) | marginal: +1 and +1 over two 6-seed races (5529 vs 5527 pooled, exactly the +2 margin); basins ≥461 8 vs 7 |
