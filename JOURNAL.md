@@ -125,3 +125,24 @@ Primer for new owners: `reviews/2026-12-23-rules/RULES.md`.
 
 **Built (phase 0 of `work/AUTOLOOP_PLAN.md`)**
 - `work/CHAMPION.md`, `work/experiments/` (template, card 000, backlog), `work/autoloop/` (state, budget log, frozen champion, hunt, race, candidate scanner, agent prompts), and `docs/understanding/` chapters 00–07.
+
+## 2026-12-23 (evening): daytime hunt and three rejected cycles
+
+**Observed**
+- Daytime hunt `work/runs/20261223-140014-hunt` (14:00–19:00, 6 cores, champion CA pipeline): 1,434 rounds. A's best per round: 462 ×10, 461 ×59, 460 ×181, 459 ×421. No 463 (`scan_candidates.py`: 2,874 boards scanned). The first 462 (`best-HUNT-A-w5c1-seed100405001.json`, 232 H + 230 V) differs from the record 462 in 251 cells. The other nine were not compared with each other. All six workers produced at least one 462.
+- Three Improver cycles, all **rejected**. The champion is unchanged.
+
+| Card | Idea | Champion sum | Challenger sum | Race |
+|---|---|---:|---:|---|
+| [001](work/experiments/001-c30-a15.md) | C 30 s / A 15 s time split | 2764 | 2761 | `20261223-140654-race` |
+| [002](work/experiments/002-region-resolve.md) | Exact region re-solve after A (proposal B, first slice) | 2759 | 2759 | `20261223-194418-race` |
+| [003](work/experiments/003-top-row-breaks.md) | C breaks confined to the top rows (`--break-rows`, breaks from scan position 205) | 2763 | 2756 | `20261223-233651-race` |
+
+- 002: the exact window search only finishes up to 4×4. 5×5 and larger never finished within 10–20M nodes. On 36 boards, 5 s more of plain A improved 11 boards (+17), against 2 (+2) for 4×4 region moves. So **A has not converged at 15 s**.
+- 003: the champion already puts all its breaks in rows 0–3 (no breaks before scan position 200). Every stricter setting made C worse or stopped it finishing boards.
+- The owner moved region re-solve and top-row breaks to the top of the backlog before cycles 002 and 003 (`d6876bf`).
+
+**Proposed**
+- The method plateaus at 462: about one 462 per 30 minutes on 6 cores, and nothing higher. More hunting time alone is unlikely to give 463.
+- The cheapest lead is a longer A stage (backlog item 11), from 002's finding. Bigger leads: a stronger exact solver for 5×5–7×7 windows (item 9), and region moves inside A (item 10).
+- Rule change: from now on, every cycle the owner starts by hand writes its own JOURNAL entry (`work/autoloop/prompts/improver.md`, step 7.5). These three cycles ran outside the night schedule, so none of them wrote one.

@@ -54,7 +54,10 @@ Run `powershell -File work\autoloop\race.ps1 -Challenger work\autoloop\challenge
 2. Update `BACKLOG.md`: set the item's status to adopted / rejected / inconclusive with the card number, and add any new ideas marked *(proposed by loop)*.
 3. Update `state.json`: `next_experiment` + 1, `cycles_total` + 1. The race script already advanced `next_seed`.
 4. Call `get_usage` again. Append `{"end": <iso>, "weekly_percent_after": <n>, "delta": <after-before>, "cycle": …, "experiment": "NNN", "decision": …}` to `budget.jsonl`.
-5. If this is the night's last allowed cycle, or the budget doesn't allow another, append a short JOURNAL entry for the night (proved / observed / proposed, linking the cards).
+5. Append a short JOURNAL entry (proved / observed / proposed, linking the cards) if any of these hold:
+   - this is the night's last allowed cycle;
+   - the budget doesn't allow another cycle;
+   - **the owner started this cycle by hand** (outside the night schedule). Write an entry for this cycle alone, headed with the date and "(owner-requested cycle NNN)".
 6. Commit the docs on `main`: "Card NNN: <decision>".
 
 ## 8. Finish
