@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Eternity II run viewer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #e2e0da;
+    --accent: #2f5d8a; --bad: #d1242f; --live: #1a7f37; --diff: #f2b705;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161616; --panel: #1f1f1f; --ink: #ecebe8; --muted: #9a9893; --line: #333; --accent: #7fb0e0; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  header .right { margin-left: auto; color: var(--muted); font-size: 12px; }
+  main { display: grid; grid-template-columns: 270px minmax(0, 1fr) auto; gap: 16px; padding: 16px 20px; align-items: start; }
+  @media (max-width: 1300px) {
+    main { grid-template-columns: 250px minmax(0, 1fr); }
+    #side { grid-column: 1; grid-row: 1; }
+    #boardPane { grid-column: 2; grid-row: 1; width: auto; }
+    #center { grid-column: 1 / -1; grid-row: 2; }
+    canvas#board { width: min(592px, 100%); height: auto; aspect-ratio: 1; }
+  }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+  h2 { font-size: 13px; font-weight: 600; margin: 0 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .list { display: flex; flex-direction: column; gap: 2px; max-height: 46vh; overflow: auto; }
+  .item { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+  .item:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .item.sel { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+  .item .n { font-family: var(--mono); font-size: 12px; }
+  .item .s { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .item .m { grid-column: 1 / -1; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pill { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 9px; background: var(--live); color: #fff; margin-left: 4px; vertical-align: 1px; }
+  .stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .kv { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+  .kv div { display: flex; flex-direction: column; }
+  .kv b { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .kv span { color: var(--muted); font-size: 12px; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  tr.click { cursor: pointer; }
+  tr.click:hover td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  tr.sel td { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  .scroll { max-height: 320px; overflow: auto; }
+  #chart { width: 100%; height: 260px; display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  #boardPane { width: 620px; }
+  canvas#board { width: 592px; height: 592px; display: block; margin-top: 6px; border-radius: 4px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; }
+  .controls label { display: flex; gap: 4px; align-items: center; color: var(--muted); }
+  button { font: inherit; font-size: 12px; padding: 3px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  .muted { color: var(--muted); }
+  .note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  pre.decision { white-space: pre-wrap; font: 12px/1.4 var(--mono); margin: 0; max-height: 200px; overflow: auto; }
+  .hist { display: flex; gap: 4px; align-items: flex-end; height: 70px; }
+  .hist div { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: var(--muted); }
+  .hist span.bar { width: 26px; background: var(--accent); border-radius: 2px 2px 0 0; }
+  .err { color: var(--bad); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Eternity II run viewer</h1>
+  <span class="sub">matched joins out of 480 &middot; reads <code>work/runs/</code> and <code>reviews/</code></span>
+  <span class="right" id="status">loading…</span>
+</header>
+<main>
+  <div class="stack" id="side">
+    <section>
+      <h2>Runs</h2>
+      <div class="list" id="runs"></div>
+    </section>
+    <section>
+      <h2>Records &amp; candidates</h2>
+      <div class="list" id="records"></div>
+    </section>
+  </div>
+
+  <div class="stack" id="center">
+    <section id="runHead"><span class="muted">Pick a run on the left.</span></section>
+    <section>
+      <h2>Score over time <span class="muted" style="text-transform:none;font-weight:400">(A's board per round; line = best so far per stream)</span></h2>
+      <svg id="chart"></svg>
+      <div class="legend" id="legend"></div>
+    </section>
+    <section>
+      <h2>Streams</h2>
+      <div class="scroll"><table id="streams"></table></div>
+    </section>
+    <section>
+      <h2>Best boards in this run <span class="muted" style="text-transform:none;font-weight:400">(click to view)</span></h2>
+      <div class="hist" id="hist"></div>
+      <div class="scroll" style="margin-top:8px"><table id="boards"></table></div>
+    </section>
+    <section id="decisionBox" hidden>
+      <h2>Race decision</h2>
+      <pre class="decision" id="decision"></pre>
+    </section>
+  </div>
+
+  <section id="boardPane">
+    <h2>Board</h2>
+    <div class="controls">
+      <span id="boardName" class="muted">no board selected</span>
+    </div>
+    <div class="kv" style="margin-top:8px">
+      <div><b id="bScore">–</b><span>score</span></div>
+      <div><b id="bHV">–</b><span>horizontal + vertical</span></div>
+      <div><b id="bBad">–</b><span>mismatched joins</span></div>
+      <div><b id="bDiff">–</b><span>cells differ from compare</span></div>
+    </div>
+    <div class="controls" style="margin-top:8px">
+      <button id="setCompare" title="Use the board on screen as the comparison board">Set as compare</button>
+      <button id="clearCompare">Clear compare</button>
+      <label><input type="checkbox" id="showDiff" checked> highlight differences</label>
+      <label><input type="checkbox" id="followLive" checked> follow live best</label>
+    </div>
+    <div class="note" id="compareName">compare: none</div>
+    <canvas id="board" width="1184" height="1184"></canvas>
+    <div class="note">Red bars = mismatched joins. Yellow outline = cell differs from the compare board. The dot marks the starter cell I8. The viewer counts score for display only; records need the two independent checkers.</div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let PIECES = null, NB = 0, NI = 0, PALETTE = [];
+let runs = [], currentRun = null, detail = null;
+let board = null, compare = null, selectedPath = null, followedPath = null;
+
+const SERIES = ["#2f5d8a", "#c2571a", "#1a7f37", "#8a3ffc", "#b8860b", "#d1242f", "#0f7b8a", "#6b6a66", "#e377c2", "#4f7f00", "#7c5c2e", "#1f4e79"];
+
+function makePalette() {
+  // 0 = frame grey; then border colours; then interior colours. Distinct hues, alternating lightness.
+  const pal = ["#7a7a7a"];
+  const total = NB + NI;
+  for (let i = 0; i < total; i++) {
+    const h = (i * 360 / total * 7) % 360;          // spread hues with a stride
+    const l = i % 2 ? 42 : 62;
+    const s = i < NB ? 45 : 70;
+    pal.push(`hsl(${h.toFixed(0)} ${s}% ${l}%)`);
+  }
+  return pal;
+}
+
+async function api(path) {
+  const r = await fetch(path, { cache: "no-store" });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+function fmtTime(sec) {
+  if (sec == null) return "–";
+  sec = Math.max(0, sec);
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = Math.floor(sec % 60);
+  return h ? `${h}h${String(m).padStart(2, "0")}m` : `${m}m${String(s).padStart(2, "0")}s`;
+}
+function fmtClock(epoch) {
+  const d = new Date(epoch * 1000);
+  return d.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+// ---------- runs and records ----------
+function renderRuns() {
+  $("runs").innerHTML = runs.map((r) => `
+    <div class="item ${r.name === currentRun ? "sel" : ""}" data-run="${esc(r.name)}">
+      <span class="n">${esc(r.name)}${r.live ? '<span class="pill">live</span>' : ""}</span>
+      <span class="s">${r.best ?? "–"}</span>
+      <span class="m">${esc(r.note || (r.branch ? r.branch : ""))}</span>
+    </div>`).join("") || '<span class="muted">No runs yet.</span>';
+  document.querySelectorAll("#runs .item").forEach((el) => el.onclick = () => selectRun(el.dataset.run));
+}
+
+async function loadRecords() {
+  const { records } = await api("/api/records");
+  $("records").innerHTML = records.map((r) => `
+    <div class="item" data-path="${esc(r.path)}">
+      <span class="n">${esc(r.name)}</span><span class="s">${r.score}</span>
+      <span class="m">${esc(r.folder)}</span>
+    </div>`).join("");
+  document.querySelectorAll("#records .item").forEach((el) => el.onclick = () => { $("followLive").checked = false; showBoard(el.dataset.path); });
+}
+
+async function refreshRuns() {
+  const j = await api("/api/runs");
+  runs = j.runs;
+  if (!currentRun && runs.length) currentRun = (runs.find((r) => r.live) || runs[0]).name;
+  renderRuns();
+  const live = runs.filter((r) => r.live).map((r) => r.name);
+  $("status").textContent = (live.length ? `live: ${live.join(", ")}` : "no run is live") + ` · updated ${new Date().toLocaleTimeString()}`;
+}
+
+async function selectRun(name) {
+  currentRun = name;
+  selectedPath = null;
+  renderRuns();
+  await refreshRun(true);
+}
+
+// ---------- one run ----------
+async function refreshRun(first) {
+  if (!currentRun) return;
+  detail = await api("/api/run?name=" + encodeURIComponent(currentRun));
+  const r = detail.run;
+  const nStreams = detail.streams.length;
+  const nRounds = detail.streams.reduce((a, s) => a + s.n, 0);
+  const elapsed = r.live ? detail.now : Math.max(0, r.newest - r.started);
+  $("runHead").innerHTML = `
+    <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+      <b style="font-size:15px;font-family:var(--mono)">${esc(r.name)}</b>
+      ${r.live ? '<span class="pill">live</span>' : r.done ? '<span class="muted">finished</span>' : '<span class="muted">stopped or incomplete</span>'}
+      <span class="muted">${esc(r.note || "")}</span>
+    </div>
+    <div class="kv" style="margin-top:8px">
+      <div><b>${r.best ?? "–"}</b><span>best score</span></div>
+      <div><b>${nRounds}</b><span>rounds</span></div>
+      <div><b>${nStreams}</b><span>streams</span></div>
+      <div><b>${fmtTime(elapsed)}</b><span>${r.live ? "running for" : "ran for"}</span></div>
+      <div><b style="font-size:14px">${fmtClock(r.started)}</b><span>started</span></div>
+      <div><b style="font-size:14px;font-family:var(--mono)">${esc(r.commit || "–")}</b><span>${esc(r.branch || "commit")}</span></div>
+    </div>`;
+  renderChart();
+  renderStreams();
+  renderBoards();
+  $("decisionBox").hidden = !detail.decision;
+  $("decision").textContent = detail.decision || "";
+  const top = detail.boards[0];
+  if (top && ($("followLive").checked || first) && !selectedPath) {
+    if (top.path !== followedPath) { followedPath = top.path; await showBoard(top.path); }
+  }
+}
+
+function streamColor(i) { return SERIES[i % SERIES.length]; }
+
+function renderChart() {
+  const svg = $("chart");
+  const W = svg.clientWidth || 700, H = 260, L = 38, R = 10, T = 10, B = 24;
+  const pts = detail.streams.flatMap((s) => s.cycles.filter((c) => c.t != null && c.a_best != null));
+  if (!pts.length) { svg.innerHTML = `<text x="${L}" y="40" fill="currentColor" opacity=".6">No rounds finished yet.</text>`; $("legend").innerHTML = ""; return; }
+  const tMax = Math.max(...pts.map((p) => p.t), detail.run.live ? detail.now : 0, 1);
+  let yMin = Math.min(...pts.map((p) => p.a_best)), yMax = Math.max(...pts.map((p) => p.a_best));
+  yMin = Math.max(0, yMin - 1); yMax = yMax + 1;
+  const x = (t) => L + (W - L - R) * t / tMax;
+  const y = (v) => T + (H - T - B) * (1 - (v - yMin) / Math.max(1, yMax - yMin));
+  let g = "";
+  const step = yMax - yMin > 12 ? Math.ceil((yMax - yMin) / 8) : 1;
+  for (let v = Math.ceil(yMin); v <= yMax; v += step) {
+    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".08"/>`;
+    g += `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${v}</text>`;
+  }
+  for (let i = 0; i <= 5; i++) {
+    const t = tMax * i / 5;
+    g += `<text x="${x(t)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".6">${fmtTime(t)}</text>`;
+  }
+  // colour by arm when there are many streams of one arm (hunt), else by stream
+  const arms = [...new Set(detail.streams.map((s) => s.arm))];
+  const byArm = detail.streams.length > 12 || arms.length > 1 && detail.streams.length > arms.length;
+  const colorOf = (s, i) => byArm ? streamColor(arms.indexOf(s.arm)) : streamColor(i);
+  detail.streams.forEach((s, i) => {
+    const c = colorOf(s, i);
+    let best = -1, path = "";
+    s.cycles.forEach((p) => {
+      if (p.t == null || p.a_best == null) return;
+      g += `<circle cx="${x(p.t).toFixed(1)}" cy="${y(p.a_best).toFixed(1)}" r="2.2" fill="${c}" opacity=".35"/>`;
+      if (p.a_best > best) {
+        path += (path ? `L${x(p.t).toFixed(1)},${y(best).toFixed(1)}` : "") + `${path ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.a_best).toFixed(1)}`;
+        best = p.a_best;
+      }
+    });
+    if (path && best >= 0) path += `L${x(detail.run.live ? detail.now : Math.max(...s.cycles.map((p) => p.t ?? 0))).toFixed(1)},${y(best).toFixed(1)}`;
+    g += `<path d="${path}" fill="none" stroke="${c}" stroke-width="1.6" opacity=".9"/>`;
+  });
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = g;
+  $("legend").innerHTML = byArm
+    ? arms.map((a, i) => `<span><i style="background:${streamColor(i)}"></i>${esc(a)} (${detail.streams.filter((s) => s.arm === a).length} streams)</span>`).join("")
+    : detail.streams.map((s, i) => `<span><i style="background:${streamColor(i)}"></i>${esc(s.key)}</span>`).join("");
+}
+
+function renderStreams() {
+  const rows = detail.streams.map((s) => {
+    const last = s.cycles[s.cycles.length - 1] || {};
+    return `<tr><td>${esc(s.key)}</td><td>${s.n}</td><td>${last.c_best ?? "–"}</td><td>${s.latest ?? "–"}</td><td><b>${s.best ?? "–"}</b></td><td>${fmtTime(last.t)}</td></tr>`;
+  }).join("");
+  $("streams").innerHTML = `<tr><th>stream</th><th>rounds</th><th>last C</th><th>last A</th><th>best</th><th>last round at</th></tr>` + rows;
+}
+
+function renderBoards() {
+  const max = Math.max(1, ...detail.histogram.map(([, n]) => n));
+  $("hist").innerHTML = detail.histogram.slice(0, 10).map(([s, n]) =>
+    `<div><span>${n}</span><span class="bar" style="height:${Math.max(2, 46 * n / max)}px"></span><span>${s}</span></div>`).join("");
+  $("boards").innerHTML = `<tr><th>board</th><th>score</th><th>stream</th><th>round</th><th>found at</th></tr>` +
+    detail.boards.slice(0, 120).map((b) => `<tr class="click ${b.path === (board && board.path) ? "sel" : ""}" data-path="${esc(b.path)}">
+      <td style="font-family:var(--mono);font-size:12px">${esc(b.path.split("/").pop())}</td><td><b>${b.score}</b></td><td>${esc(b.stream)}</td><td>${b.cycle}</td><td>${fmtTime(b.t)}</td></tr>`).join("");
+  document.querySelectorAll("#boards tr.click").forEach((el) => el.onclick = () => { selectedPath = el.dataset.path; $("followLive").checked = false; showBoard(el.dataset.path); });
+}
+
+// ---------- board drawing ----------
+async function showBoard(path) {
+  try {
+    board = await api("/api/board?path=" + encodeURIComponent(path));
+  } catch (e) { $("boardName").innerHTML = `<span class="err">${esc(e.message)}</span>`; return; }
+  $("boardName").textContent = board.path;
+  drawBoard();
+  if (detail) renderBoards();
+}
+
+function oriented(code) {
+  const p = PIECES[code >> 2], r = code & 3;
+  return [0, 1, 2, 3].map((k) => p[(k - r + 4) % 4]);
+}
+
+function drawBoard() {
+  const cv = $("board"), ctx = cv.getContext("2d");
+  const S = cv.width / 16;
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if (!board) return;
+  const tiles = board.codes.map(oriented);
+  const diff = new Set();
+  if (compare && compare.codes.length === 256) board.codes.forEach((c, i) => { if (c !== compare.codes[i]) diff.add(i); });
+  for (let i = 0; i < 256; i++) {
+    const x = (i % 16) * S, y = Math.floor(i / 16) * S, t = tiles[i];
+    const cx = x + S / 2, cy = y + S / 2;
+    const tri = [[[x, y], [x + S, y]], [[x + S, y], [x + S, y + S]], [[x + S, y + S], [x, y + S]], [[x, y + S], [x, y]]];
+    for (let k = 0; k < 4; k++) {
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(...tri[k][0]); ctx.lineTo(...tri[k][1]); ctx.closePath();
+      ctx.fillStyle = PALETTE[t[k]] || "#000"; ctx.fill();
+    }
+    ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + S, y + S); ctx.moveTo(x + S, y); ctx.lineTo(x, y + S); ctx.stroke();
+    ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.strokeRect(x + .5, y + .5, S - 1, S - 1);
+  }
+  if ($("showDiff").checked && diff.size) {
+    ctx.fillStyle = "rgba(0,0,0,.45)";
+    for (let i = 0; i < 256; i++) if (!diff.has(i)) ctx.fillRect((i % 16) * S, Math.floor(i / 16) * S, S, S);
+    ctx.strokeStyle = "#f2b705"; ctx.lineWidth = 4;
+    diff.forEach((i) => ctx.strokeRect((i % 16) * S + 3, Math.floor(i / 16) * S + 3, S - 6, S - 6));
+  }
+  ctx.strokeStyle = "#d1242f"; ctx.lineWidth = 9; ctx.lineCap = "round";
+  board.mismatches.forEach(([i, d]) => {
+    const x = (i % 16) * S, y = Math.floor(i / 16) * S;
+    ctx.beginPath();
+    if (d === "E") { ctx.moveTo(x + S, y + S * .2); ctx.lineTo(x + S, y + S * .8); }
+    else { ctx.moveTo(x + S * .2, y + S); ctx.lineTo(x + S * .8, y + S); }
+    ctx.stroke();
+  });
+  // starter cell I8 = index 135
+  const sx = (135 % 16) * S + S / 2, sy = Math.floor(135 / 16) * S + S / 2;
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(sx, sy, 7, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#000"; ctx.lineWidth = 2; ctx.stroke();
+  $("bScore").textContent = board.score + (board.valid ? "" : " ⚠");
+  $("bHV").textContent = `${board.h} + ${board.v}`;
+  $("bBad").textContent = board.mismatches.length;
+  $("bDiff").textContent = compare ? diff.size : "–";
+}
+
+$("setCompare").onclick = () => { if (!board) return; compare = board; $("compareName").textContent = "compare: " + board.path + ` (${board.score})`; drawBoard(); };
+$("clearCompare").onclick = () => { compare = null; $("compareName").textContent = "compare: none"; drawBoard(); };
+$("showDiff").onchange = drawBoard;
+$("followLive").onchange = () => { if ($("followLive").checked) { selectedPath = null; followedPath = null; refreshRun(); } };
+window.addEventListener("resize", () => detail && renderChart());
+
+async function tick() {
+  try {
+    await refreshRuns();
+    const r = runs.find((x) => x.name === currentRun);
+    if (r && r.live) await refreshRun();
+  } catch (e) { $("status").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+}
+
+(async function init() {
+  try {
+    const p = await api("/api/pieces");
+    PIECES = p.pieces; NB = p.n_border; NI = p.n_inner; PALETTE = makePalette();
+    await refreshRuns();
+    await loadRecords();
+    await refreshRun(true);
+  } catch (e) { $("status").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+  setInterval(tick, 5000);
+})();
+</script>
+</body>
+</html>

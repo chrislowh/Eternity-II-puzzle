@@ -72,6 +72,20 @@ so it is equal-time with the other arms):
 Label a run with `-Note "..."`. Use `-NoLedger` for smoke tests. Commit before a real run, so that its
 ledger row shows a clean commit and not `+wip`. To rebuild a row, run `py -3.13 common\collect.py runs\<stamp>`.
 
+## Watching runs: the viewer (`viewer/`)
+
+    py -3.13 work\viewer\viewer.py              (opens http://127.0.0.1:8765 in your browser)
+    py -3.13 work\viewer\viewer.py --port 9000 --no-browser
+
+A small local web page, Python standard library only, read-only, listening on this PC only (127.0.0.1). It shows:
+- every run in `runs/`, with the live one marked; that view refreshes every 5 s;
+- a score-over-time chart, per-stream tables (each hunt worker or race seed), a score histogram, the top boards and the race decision;
+- any board drawn with its edge colours, mismatched joins in red and the starter cell I8 marked; "follow live best" jumps to each new best board;
+- a compare mode that outlines the cells where two boards differ;
+- record boards from `../reviews/` and hunt candidates from `autoloop/candidates/`.
+
+The solvers save a board once per round, so the view updates round by round (about every 75 s for the CA pipeline), not move by move. Its scores are for display; a record still needs the two independent checkers. `.claude/launch.json` lets the Claude app's browser pane start it as "viewer".
+
 ## Smoke-test results, 23 Dec 2026 (seconds-long runs, not the protocol)
 
 | Arm | Time | Best | Notes |
