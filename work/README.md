@@ -103,3 +103,29 @@ The 459 (seed 22, 26 s; 21 mismatches, all in the top four rows) passes `indepen
 kept as `C-breaks/boards/C-459-seed22-20261223.json`. It is a different basin from H2-461 and a candidate start
 for A. Verhaard's own slip array (max 12 breaks) found no complete board in 30 s without his
 heuristics, and neither did budgets of 20 or below.
+
+## The overnight improvement loop (`autoloop/`)
+
+Plan and decisions: [AUTOLOOP_PLAN.md](AUTOLOOP_PLAN.md). Where things stand: [CHAMPION.md](CHAMPION.md). Ideas and results: [experiments/](experiments/).
+
+| File | What it does |
+|---|---|
+| `autoloop/champion/champion.json` + `bin/` | The frozen current champion. The binaries are git-ignored; rebuild them from the recorded commit if missing |
+| `autoloop/hunt.ps1` | Token-free hunt with the champion until a set time (default 07:00, 6 workers). Keeps the PC awake, logs to `RUNS.md`, scans every board and verifies anything ≥ 463 with all three checkers |
+| `autoloop/race.ps1` | Champion against a challenger JSON, 6 fresh seeds × 600 s, then `race_decide.py` (adopt if the sum of bests is ≥ 2 higher). Never merges by itself |
+| `autoloop/scan_candidates.py` | Rechecks the boards of a run; confirmed ≥ 463 boards go to `autoloop/candidates/` and `CANDIDATES_FOUND.md` |
+| `autoloop/state.json`, `budget.jsonl` | Seed and experiment counters, token caps (25% until 2026-12-29 09:00, then 5%), per-cycle token log |
+| `autoloop/prompts/*.md` | Self-contained instructions for the Improver (nightly), Scout (weekly), Scribe and Analyst |
+
+**Register the nightly hunt (owner, once).** Run in PowerShell; no admin needed. It starts at 03:30, after the Claude improvement cycles, and stops at 07:00:
+
+```powershell
+$act = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -ExecutionPolicy Bypass -File "C:\Users\chris\OneDrive - King''s College London\Desktop\claude\Eternity II Project\work\autoloop\hunt.ps1" -Until 07:00 -Workers 6'
+$trg = New-ScheduledTaskTrigger -Daily -At 03:30
+$set = New-ScheduledTaskSettingsSet -WakeToRun -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 4)
+Register-ScheduledTask -TaskName 'E2 nightly hunt' -Action $act -Trigger $trg -Settings $set
+```
+
+Remove it with `Unregister-ScheduledTask -TaskName 'E2 nightly hunt'`. Test it by hand with `.\autoloop\hunt.ps1 -Until <time 2 minutes from now> -Workers 2 -Note test`.
+
+**Keep the PC awake.** Run `20261223-034018` was paused by Windows Modern Standby. The scripts now hold the PC awake while they run, but the PC must be awake when a job *starts*. Plug it in overnight, leave the lid open, and leave the Claude app open for the improvement cycles.

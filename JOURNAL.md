@@ -116,3 +116,12 @@ Primer for new owners: `reviews/2026-12-23-rules/RULES.md`.
 
 **Interpretation**
 - The bottleneck was search geometry, not scarcity, as the review predicted. Building fresh basins and polishing each one exactly beat deep searches around a single board.
+
+## 2026-12-23 (afternoon): run 034018 was paused by standby; phase 0 of the autoloop
+
+**Observed**
+- Run `20261223-034018` (CA vs C) was paused by **Windows Modern Standby** from 03:44:42 to 03:47:27 (System log, Kernel-Power 506/507). That was ~264 s into a 300 s run, so every process reports ~430 s elapsed. Both arms were paused together, so the comparison stays fair at ~264 s of compute each. The 462 was found at 150 s, before the pause, so the record is unaffected.
+- Fix: `work/autoloop/hunt.ps1` and `race.ps1` now keep the PC awake while they run (`keepawake.ps1`, SetThreadExecutionState). `race_decide.py` rejects races where a run overran its time limit.
+
+**Built (phase 0 of `work/AUTOLOOP_PLAN.md`)**
+- `work/CHAMPION.md`, `work/experiments/` (template, card 000, backlog), `work/autoloop/` (state, budget log, frozen champion, hunt, race, candidate scanner, agent prompts), and `docs/understanding/` chapters 00–07.

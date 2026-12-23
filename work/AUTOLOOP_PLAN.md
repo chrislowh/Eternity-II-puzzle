@@ -1,6 +1,6 @@
 # Plan: an overnight loop that keeps improving the solver
 
-**Status: DRAFT, 23 Dec 2026. Nothing below is built or scheduled yet.**
+**Status: AGREED, 23 Dec 2026. Phase 0 steps 1–4b are BUILT and smoke-tested (see `work/README.md`, "The overnight improvement loop"). Still to do: the supervised daytime dry run (step 5), then scheduling (step 6). Nothing is scheduled yet.**
 
 Owner's decisions so far:
 - **Autonomy:** the loop adopts winning changes itself.
@@ -10,6 +10,9 @@ Owner's decisions so far:
 - **Understanding report:** intuitive explanations plus the key formulas (§8).
 - **Agents:** Improver, Scout, Scribe, Analyst and Reviewer (§9).
 - **Scout sources:** forums and groups, solver authors' sites, GitHub repos and academic papers.
+- **Night window:** **23:00–07:00**. The Claude app stays open and the PC is kept awake.
+- **Hunt launch:** **Windows Task Scheduler** runs `autoloop/hunt.ps1` nightly, independent of the Claude app. The owner registers the job with a command supplied in phase 0.
+- **Merge scope:** the loop may adopt and merge **solver code only** (A, C, SA, the pipeline and their parameters). Changes to the measuring and verification tools (`run_compare.ps1`, `collect.py`, race and adoption scripts, checker wrappers) stay on a branch until the owner approves them. The independent checker in `reviews/` is never touched.
 
 ## 1. The idea in one paragraph
 
@@ -34,7 +37,7 @@ Two loops run each night. The **hunt** runs the current best solver (the "champi
 
 **Git and scope**
 - Each experiment works on a branch `auto/NNN-short-name`. Only a winner is merged into `main`, and nothing is ever pushed (there is no remote).
-- The loop may edit only `work/` (code, docs, backlog) and append to `JOURNAL.md`. It never touches `archive/` or existing `reviews/` folders, and never deletes run folders.
+- The loop may edit only `work/` and `docs/` (code, docs, backlog) and append to `JOURNAL.md`. **It merges solver code only.** Tool changes wait for the owner. It never touches `archive/` or existing `reviews/` folders, and never deletes run folders.
 
 **Quality bar for any change**
 - It builds with no warnings.
@@ -153,8 +156,6 @@ Priority when the budget is tight: **(1) verify any record → (2) Improver cycl
 | Analyst | 1 run ≈ 1% | 1 run every other week ≈ 0.5% |
 | Reserve | ~1–2% | ~0.5% |
 
-## 10. Still open (see questions)
+## 10. Decisions log
 
-- The exact night window, and whether to keep the PC awake through Windows power settings.
-- Whether the hunt should be launched by Windows Task Scheduler (independent of the Claude app) or by the last Claude cycle of the night.
-- Whether "adopt winners itself" also covers merging changes to `run_compare.ps1` / `collect.py`, the measuring tools themselves, or only solver code.
+All questions are answered (see the decision list at the top). Hunt timing under the Task Scheduler: the job starts at 03:30. If the improvement cycles finish early or are skipped (budget used up), the last cycle may start the hunt earlier. In both cases it stops at 07:00.

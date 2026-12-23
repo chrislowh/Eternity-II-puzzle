@@ -13,10 +13,16 @@ an arm ("CA"). Progress goes to stderr. Standard library only.
 Usage (from work/):
     py -3.13 CA-pipeline/pipeline.py --time 300 --workers 1 --seed 1 --out runs/ca
     [--c-time 60] [--a-time 15] [--threshold 460] [--name CA]
+    [--config champion.json] [--breaks EXE] [--assign EXE] [--c-args "..."] [--a-args "..."]
+
+--config reads breaks/assign/c_time/a_time/c_args/a_args from a JSON file (paths relative to
+work/), e.g. autoloop/champion/champion.json. Explicit command-line options override it.
+--c-args / --a-args are extra options passed to C-breaks / A-assign (e.g. "--budget 28").
 """
 import argparse
 import json
 import pathlib
+import shlex
 import subprocess
 import sys
 import threading
@@ -75,14 +81,15 @@ class Pipeline:
             tag = f"w{w}c{cycle}"
             c_time = min(self.a.c_time, left)
             common = ["--data", DATA, "--seed", seed, "--out", self.out, "--threshold", self.a.threshold]
-            c = run_solver(BREAKS, ["--time", f"{c_time:.1f}", "--name", f"{self.a.name}-C-{tag}", *common])
+            c = run_solver(self.a.breaks, ["--time", f"{c_time:.1f}", "--name", f"{self.a.name}-C-{tag}",
+                                           *common, *shlex.split(self.a.c_args)])
             rec = {"worker": w, "cycle": cycle, "seed": seed, "c_best": c["best"] if c else None, "a_best": None}
             if c and c["best"] >= 0:
                 self.note(c["best"], c["file"])
                 left = self.deadline - time.monotonic()
                 if left >= MIN_STAGE:
                     a_time = min(self.a.a_time, left)
-                    ar = run_solver(ASSIGN, ["--time", f"{a_time:.1f}", "--start", c["file"],
+                    ar = run_solver(self.a.assign, [*shlex.split(self.a.a_args), "--time", f"{a_time:.1f}", "--start", c["file"],
                                             "--name", f"{self.a.name}-A-{tag}", *common])
                     if ar:
                         rec["a_best"] = ar["best"]
@@ -117,13 +124,28 @@ def main():
     p.add_argument("--workers", type=int, default=1)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--out", default=".")
-    p.add_argument("--c-time", type=float, default=60)
-    p.add_argument("--a-time", type=float, default=15)
+    p.add_argument("--c-time", type=float, default=None)
+    p.add_argument("--a-time", type=float, default=None)
+    p.add_argument("--config", help="JSON with breaks/assign/c_time/a_time/c_args/a_args")
+    p.add_argument("--breaks", help="C-breaks executable")
+    p.add_argument("--assign", help="A-assign executable")
+    p.add_argument("--c-args", default=None, help="extra options for C-breaks")
+    p.add_argument("--a-args", default=None, help="extra options for A-assign")
     p.add_argument("--threshold", type=int, default=460)
     p.add_argument("--name", default="CA")
     p.add_argument("--data", help="ignored; accepted so run_compare.ps1 can pass its common arguments")
     a = p.parse_args()
-    for exe in (BREAKS, ASSIGN):
+    cfg = json.loads(pathlib.Path(a.config).read_text(encoding="utf-8")) if a.config else {}
+    defaults = {"breaks": BREAKS, "assign": ASSIGN, "c_time": 60.0, "a_time": 15.0, "c_args": "", "a_args": ""}
+    for k, d in defaults.items():
+        if getattr(a, k) is None:
+            v = cfg.get(k, d)
+            if k in ("breaks", "assign") and k in cfg:
+                v = WORK / v
+            setattr(a, k, v)
+    a.breaks, a.assign = pathlib.Path(a.breaks), pathlib.Path(a.assign)
+    a.c_time, a.a_time = float(a.c_time), float(a.a_time)
+    for exe in (a.breaks, a.assign):
         if not exe.exists():
             sys.exit(f"missing {exe}; run build.ps1 first")
     Pipeline(a).run()

@@ -116,7 +116,8 @@ def update_ledger(run_dir, rows, by_arm, candidates, mismatches):
             break
     else:
         lines.append(row)
-    LEDGER.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    eol = "\r\n" if LEDGER.exists() and b"\r\n" in LEDGER.read_bytes() else "\n"  # keep the file's line endings
+    LEDGER.write_bytes((eol.join(lines) + eol).encode("utf-8"))
     print(f"ledger: {LEDGER}")
 
 
