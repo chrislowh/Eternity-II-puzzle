@@ -4,3 +4,5 @@
 {"end": "2026-12-23T20:05:35", "weekly_percent_after": 13, "delta": 0, "cycle": 2, "experiment": "002", "decision": "reject"}
 {"start": "2026-12-23T23:26:02", "weekly_percent_before": 13, "cycle": 3, "note": "owner waived the 03:00-22:00 time rule for this cycle; spend counted from the meter (<=13% this week incl. other work) + 1.5 <= 25 cap"}
 {"end": "2026-12-23T23:58:00", "weekly_percent_after": 14, "delta": 1, "cycle": 3, "experiment": "003", "decision": "reject"}
+{"start": "2026-12-24T00:33:48", "weekly_percent_before": 15, "cycle": 4, "note": "owner-started; second cycle of the night counted from 22:00; spend counted from the meter (<=15%) + 1.5 <= 25 cap"}
+{"end": "2026-12-24T01:23:36", "weekly_percent_after": 15, "delta": 0, "cycle": 4, "experiment": "004", "decision": "adopt"}

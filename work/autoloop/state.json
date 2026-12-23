@@ -1,7 +1,7 @@
 {
-    "next_seed": 1023,
-    "next_experiment": 4,
-    "cycles_total": 3,
+    "next_seed": 1035,
+    "next_experiment": 5,
+    "cycles_total": 4,
     "budget": [
         {
             "until": "2026-12-29T09:00:00",

@@ -146,3 +146,17 @@ Primer for new owners: `reviews/2026-12-23-rules/RULES.md`.
 - The method plateaus at 462: about one 462 per 30 minutes on 6 cores, and nothing higher. More hunting time alone is unlikely to give 463.
 - The cheapest lead is a longer A stage (backlog item 11), from 002's finding. Bigger leads: a stronger exact solver for 5×5–7×7 windows (item 9), and region moves inside A (item 10).
 - Rule change: from now on, every cycle the owner starts by hand writes its own JOURNAL entry (`work/autoloop/prompts/improver.md`, step 7.5). These three cycles ran outside the night schedule, so none of them wrote one.
+
+## 2026-12-24 (owner-requested cycle 004)
+
+**Proved** (by the protocol, narrowly)
+- A longer A stage is the new champion: C 60 s + A 30 s ([card 004](work/experiments/004-a30.md)). Two 6-seed races gave +1 each (`20261224-004109-race`, 2764 vs 2763; `20261224-010204-race`, 2765 vs 2764). Pooled, that is 5529 vs 5527, exactly the +2 margin.
+
+**Observed**
+- The challenger polished 72 basins against the champion's 96 and got the same number of 460+ results (22 each), plus one more 461 (8 vs 7). Mean A gain rose from +1.33 to +1.60.
+- Dev check on 30 C boards: A for 15/25/35 s gives 2/6/8 boards ≥460.
+- Two more 462s (seeds 1029 and 1034, the same boards in both arms) differ from the record in 253-254 cells. Still no 463.
+
+**Proposed**
+- The adoption is within seed noise. The 03:30 hunt now runs `a_time 30`, so its per-round rates are a free extra check against the 14:00-19:00 hunt (10 × 462 in 1,434 rounds).
+- Next: an A stage of 40-45 s, or longer A only on C boards ≥458 (backlog item 15).
